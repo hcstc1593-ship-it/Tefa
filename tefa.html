@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Penggajian & Absensi TeFa - SMKS YAPIS TIK MIMIKA</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: 
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                        },
+                        gold: {
+                            400: '#facc15',
+                            500: '#eab308',
+                            600: '#ca8a04',
+                            700: '#a16207',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Alpine.js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        
+        /* Custom Print Styling */
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            body {
+                background: white;
+                color: black;
+                font-size: 12pt;
+            }
+            .print-container {
+                width: 100%;
+                margin: 0;
+                padding: 15px;
+                box-shadow: none !important;
+                border: none !important;
+            }
+            .page-break {
+                page-break-before: always;
+            }
+        }
+        .print-only {
+            display: none;
+        }
+    </style>
+</head>
+<body x-data="tefaApp()" x-init="initApp()" class="text-slate-800 antialiased min-h-screen flex flex-col justify-between">
+
+    <!-- MAIN APP HEADER & NAVBAR -->
+    <div class="no-print bg-slate-900 text-white border-b-4 border-gold-500 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                <!-- Brand / Institution Header -->
+                <div class="flex items-center gap-3 text-center md:text-left">
+                    <div class="w-14 h-14 bg-brand-700 border-2 border-gold-400 rounded-2xl flex items-center justify-center shadow-inner shrink-0">
+                        <i data-lucide="graduation-cap" class="w-8 h-8 text-gold-400"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 justify-center md:justify-start">
+                            <span class="bg-gold-500 text-slate-900 text-xs font-bold px-2 py-0.5 rounded uppercase tracking-wider">TEFA SYSTEM</span>
+                            <span class="text-xs text-slate-400 font-medium">v2.5 Professional</span>
+                        </div>
+                        <h1 class="text-lg md:text-xl font-bold tracking-tight text-white leading-tight">
+                            Sistem Penggajian & Absensi Karyawan Teaching Factory
+                        </h1>
+                        <p class="text-xs text-slate-300 font-normal flex items-center justify-center md:justify-start gap-1 mt-0.5">
+                            <i data-lucide="map-pin" class="w-3 h-3 text-gold-400"></i>
+                            SMKS YAPIS TIK MIMIKA — Jl. Megantara No. 12, Timika, Papua Tengah
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Active Month Filter & Quick Action -->
+                <div class="flex items-center gap-3 bg-slate-800/80 p-2.5 rounded-xl border border-slate-700 w-full md:w-auto justify-between md:justify-end">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="calendar" class="w-4 h-4 text-gold-400"></i>
+                        <label class="text-xs text-slate-300 font-medium hidden sm:inline">Periode:</label>
+                        <input type="month" x-model="selectedPeriod" class="bg-slate-900 text-white text-sm px-3 py-1.5 rounded-lg border border-slate-600 focus:outline-none focus:ring-2 focus:ring-gold-500 font-semibold cursor-pointer">
+                    </div>
+                    <button @click="resetToDummyData()" title="Muat Ulang Data Contoh" class="text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-gold-400"></i>
+                        <span class="hidden sm:inline">Reset Demo</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tab Navigation Bar -->
+            <div class="flex items-center overflow-x-auto gap-2 mt-6 border-t border-slate-800 pt-3 scrollbar-none">
+                <button @click="activeTab = 'rekap'" :class="activeTab === 'rekap' ? 'bg-brand-700 text-white font-semibold border-b-2 border-gold-400 shadow-sm' : 'text-slate-400 hover:text-white hover:bg-slate-800'" class="px-4 py-2.5 rounded-lg text-sm flex items-center gap-2 transition whitespace-nowrap">
+                    <i data-lucide="calculator" class="w-4 h-4"></i>
+                    Rekap Gaji & Laporan
+                </button>
+                <button @click="activeTab = 'absensi'" :class="activeTab === 'absensi' ? 'bg-brand-700 text-white font-semibold border-b-2 border-gold-400 shadow-sm' : 'text-slate-400 hover:text-white hover:bg-slate-800'" class="px-4 py-2.5 rounded-lg text-sm flex items-center gap-2 transition whitespace-nowrap">
+                    <i data-lucide="clock" class="w-4 h-4"></i>
+                    Input & Log Absensi
+                </button>
+                <button @click="activeTab = 'karyawan'" :class="activeTab === 'karyawan' ? 'bg-brand-700 text-white font-semibold border-b-2 border-gold-400 shadow-sm' : 'text-slate-400 hover:text-white hover:bg-slate-800'" class="px-4 py-2.5 rounded-lg text-sm flex items-center gap-2 transition whitespace-nowrap">
+                    <i data-lucide="users" class="w-4 h-4"></i>
+                    Data Karyawan (<span x-text="employees.length"></span>)
+                </button>
+                <button @click="activeTab = 'pengaturan'" :class="activeTab === 'pengaturan' ? 'bg-brand-700 text-white font-semibold border-b-2 border-gold-400 shadow-sm' : 'text-slate-400 hover:text-white hover:bg-slate-800'" class="px-4 py-2.5 rounded-lg text-sm flex items-center gap-2 transition whitespace-nowrap">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    Skema Gaji & Tarif
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTAINER BODY -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-grow w-full no-print">
+
+        <!-- DASHBOARD STATS SUMMARY CARDS -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <!-- Card 1: Total Karyawan -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Karyawan Aktif</p>
+                    <h3 class="text-2xl font-bold text-slate-900 mt-1" x-text="employees.length + ' Orang'"></h3>
+                    <p class="text-xs text-brand-600 font-medium mt-1 flex items-center gap-1">
+                        <i data-lucide="check-circle" class="w-3 h-3"></i> TeFa SMKS YAPIS
+                    </p>
+                </div>
+                <div class="w-12 h-12 bg-emerald-50 text-brand-600 rounded-xl flex items-center justify-center">
+                    <i data-lucide="users" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+            <!-- Card 2: Total Kehadiran Periode Ini -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Kehadiran</p>
+                    <h3 class="text-2xl font-bold text-slate-900 mt-1" x-text="summaryStats.totalHadir + ' Hari'"></h3>
+                    <p class="text-xs text-slate-500 mt-1" x-text="`Periode ${formatPeriod(selectedPeriod)}`"></p>
+                </div>
+                <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center">
+                    <i data-lucide="calendar-check" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+            <!-- Card 3: Total Jam Kerja Efektif -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Jam Kerja Efektif</p>
+                    <h3 class="text-2xl font-bold text-slate-900 mt-1" x-text="summaryStats.totalJam.toFixed(1) + ' Jam'"></h3>
+                    <p class="text-xs text-amber-600 font-medium mt-1 flex items-center gap-1">
+                        <i data-lucide="clock" class="w-3 h-3"></i> Akumulasi Jam Masuk-Pulang
+                    </p>
+                </div>
+                <div class="w-12 h-12 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center">
+                    <i data-lucide="hourglass" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+            <!-- Card 4: Total Estimasi Pengeluaran Gaji -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex items-center justify-between bg-gradient-to-br from-white to-emerald-50/40">
+                <div>
+                    <p class="text-xs font-semibold text-brand-700 uppercase tracking-wider">Total Est. Pengeluaran Gaji</p>
+                    <h3 class="text-2xl font-extrabold text-brand-800 mt-1" x-text="formatRupiah(summaryStats.totalGaji)"></h3>
+                    <p class="text-xs text-emerald-700 font-medium mt-1">Siap Dicetak / Ditransfer</p>
+                </div>
+                <div class="w-12 h-12 bg-gold-400/20 text-gold-600 rounded-xl flex items-center justify-center border border-gold-400/30">
+                    <i data-lucide="wallet" class="w-6 h-6"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 1: REKAP GAJI & LAPORAN -->
+        <div x-show="activeTab === 'rekap'" x-transition class="space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/50">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="file-spreadsheet" class="w-5 h-5 text-brand-700"></i>
+                            Tabel Rekapitulasi Gaji Karyawan TeFa
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Perhitungan otomatis absensi, jam kerja, dan rincian gaji periode <span class="font-bold text-slate-700" x-text="formatPeriod(selectedPeriod)"></span></p>
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <button @click="exportToCSV()" class="px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-brand-700 border border-emerald-200 text-xs font-semibold rounded-xl flex items-center gap-1.5 transition">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            Export Excel/CSV
+                        </button>
+                        <button @click="printAllRekap()" class="px-3.5 py-2 bg-brand-700 hover:bg-brand-800 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition shadow-sm">
+                            <i data-lucide="printer" class="w-4 h-4"></i>
+                            Cetak Laporan Rekap
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs sm:text-sm">
+                        <thead class="bg-slate-100 text-slate-700 uppercase text-[11px] font-bold tracking-wider border-b border-slate-200">
+                            <tr>
+                                <th class="px-4 py-3.5">Karyawan & Divisi</th>
+                                <th class="px-3 py-3.5 text-center">Hadir<br><span class="text-[10px] text-emerald-600 font-normal">@Rp <span x-text="rates.hadir.toLocaleString()"></span></span></th>
+                                <th class="px-3 py-3.5 text-center">Sakit<br><span class="text-[10px] text-amber-600 font-normal">@Rp <span x-text="rates.sakit.toLocaleString()"></span></span></th>
+                                <th class="px-3 py-3.5 text-center">Izin<br><span class="text-[10px] text-blue-600 font-normal">@Rp <span x-text="rates.izin.toLocaleString()"></span></span></th>
+                                <th class="px-3 py-3.5 text-center">Alpa<br><span class="text-[10px] text-rose-600 font-normal">@Rp 0</span></th>
+                                <th class="px-3 py-3.5 text-center">Total Jam</th>
+                                <th class="px-4 py-3.5 text-right">Rincian Nominal Gaji</th>
+                                <th class="px-4 py-3.5 text-right bg-emerald-50/50 text-brand-800">Total Gaji Bersih</th>
+                                <th class="px-4 py-3.5 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 font-medium">
+                            <template x-for="emp in employeePayrollData" :key="emp.id">
+                                <tr class="hover:bg-slate-50 transition">
+                                    <td class="px-4 py-3.5">
+                                        <div class="font-bold text-slate-900 text-sm" x-text="emp.name"></div>
+                                        <div class="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
+                                            <span class="font-mono text-slate-400" x-text="emp.nip"></span> • 
+                                            <span class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-600" x-text="emp.division"></span>
+                                        </div>
+                                    </td>
+                                    <td class="px-3 py-3.5 text-center font-bold text-emerald-700 bg-emerald-50/20" x-text="emp.hadir"></td>
+                                    <td class="px-3 py-3.5 text-center font-semibold text-amber-700" x-text="emp.sakit"></td>
+                                    <td class="px-3 py-3.5 text-center font-semibold text-blue-700" x-text="emp.izin"></td>
+                                    <td class="px-3 py-3.5 text-center font-semibold text-rose-600" x-text="emp.alpa"></td>
+                                    <td class="px-3 py-3.5 text-center font-mono font-semibold text-slate-700" x-text="emp.totalJam.toFixed(1) + ' jam'"></td>
+                                    <td class="px-4 py-3.5 text-right text-xs text-slate-500 space-y-0.5">
+                                        <div>H: <span class="font-medium text-slate-700" x-text="formatRupiah(emp.nominalHadir)"></span></div>
+                                        <div x-show="emp.nominalSakit > 0">S: <span class="font-medium text-slate-700" x-text="formatRupiah(emp.nominalSakit)"></span></div>
+                                        <div x-show="emp.nominalIzin > 0">I: <span class="font-medium text-slate-700" x-text="formatRupiah(emp.nominalIzin)"></span></div>
+                                        <div x-show="emp.nominalLembur > 0" class="text-amber-600">Lembur: <span class="font-medium" x-text="formatRupiah(emp.nominalLembur)"></span></div>
+                                    </td>
+                                    <td class="px-4 py-3.5 text-right font-extrabold text-brand-800 text-base bg-emerald-50/30" x-text="formatRupiah(emp.totalGaji)"></td>
+                                    <td class="px-4 py-3.5 text-center">
+                                        <button @click="openSlipModal(emp)" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition shadow-sm">
+                                            <i data-lucide="receipt" class="w-3.5 h-3.5 text-gold-400"></i>
+                                            Slip Gaji
+                                        </button>
+                                    </td>
+                                </tr>
+                            </template>
+                            <template x-if="employeePayrollData.length === 0">
+                                <tr>
+                                    <td colspan="9" class="px-4 py-8 text-center text-slate-400 font-normal">
+                                        Belum ada data karyawan. Silakan tambah data karyawan di tab "Data Karyawan".
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                        <!-- Table Footer Totals -->
+                        <tfoot class="bg-slate-900 text-white font-bold text-xs sm:text-sm">
+                            <tr>
+                                <td class="px-4 py-4">TOTAL KESELURUHAN</td>
+                                <td class="px-3 py-4 text-center text-emerald-400" x-text="summaryStats.totalHadir"></td>
+                                <td class="px-3 py-4 text-center text-amber-400" x-text="summaryStats.totalSakit"></td>
+                                <td class="px-3 py-4 text-center text-blue-400" x-text="summaryStats.totalIzin"></td>
+                                <td class="px-3 py-4 text-center text-rose-400" x-text="summaryStats.totalAlpa"></td>
+                                <td class="px-3 py-4 text-center font-mono text-gold-400" x-text="summaryStats.totalJam.toFixed(1) + ' jam'"></td>
+                                <td class="px-4 py-4 text-right text-xs text-slate-300">Total Akumulasi Gaji</td>
+                                <td class="px-4 py-4 text-right text-gold-400 font-extrabold text-base" x-text="formatRupiah(summaryStats.totalGaji)"></td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: INPUT & LOG ABSENSI HARIAN -->
+        <div x-show="activeTab === 'absensi'" x-transition class="space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Form Input Absensi Harian -->
+                <div class="lg:col-span-1 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+                    <div class="border-b border-slate-100 pb-3">
+                        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="plus-circle" class="w-5 h-5 text-brand-700"></i>
+                            Input Presensi Harian
+                        </h3>
+                        <p class="text-xs text-slate-500">Hitung otomatis jam masuk sampai jam pulang</p>
+                    </div>
+
+                    <form @submit.prevent="saveAttendance()" class="space-y-3 text-xs sm:text-sm">
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Tanggal Presensi</label>
+                            <input type="date" x-model="attendanceForm.date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-600 focus:outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Pilih Karyawan</label>
+                            <select x-model="attendanceForm.employeeId" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-600 focus:outline-none">
+                                <option value="">-- Pilih Karyawan --</option>
+                                <template x-for="emp in employees" :key="emp.id">
+                                    <option :value="emp.id" x-text="`${emp.name} (${emp.division})`"></option>
+                                </template>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Status Kehadiran</label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <label class="flex items-center gap-2 p-2 rounded-xl border cursor-pointer transition" :class="attendanceForm.status === 'Hadir' ? 'border-brand-600 bg-emerald-50 text-brand-800 font-bold' : 'border-slate-200'">
+                                    <input type="radio" value="Hadir" x-model="attendanceForm.status" class="text-brand-600 focus:ring-brand-500">
+                                    <span>Hadir</span>
+                                </label>
+                                <label class="flex items-center gap-2 p-2 rounded-xl border cursor-pointer transition" :class="attendanceForm.status === 'Sakit' ? 'border-amber-500 bg-amber-50 text-amber-800 font-bold' : 'border-slate-200'">
+                                    <input type="radio" value="Sakit" x-model="attendanceForm.status" class="text-amber-600 focus:ring-amber-500">
+                                    <span>Sakit</span>
+                                </label>
+                                <label class="flex items-center gap-2 p-2 rounded-xl border cursor-pointer transition" :class="attendanceForm.status === 'Izin' ? 'border-blue-500 bg-blue-50 text-blue-800 font-bold' : 'border-slate-200'">
+                                    <input type="radio" value="Izin" x-model="attendanceForm.status" class="text-blue-600 focus:ring-blue-500">
+                                    <span>Izin</span>
+                                </label>
+                                <label class="flex items-center gap-2 p-2 rounded-xl border cursor-pointer transition" :class="attendanceForm.status === 'Alpa' ? 'border-rose-500 bg-rose-50 text-rose-800 font-bold' : 'border-slate-200'">
+                                    <input type="radio" value="Alpa" x-model="attendanceForm.status" class="text-rose-600 focus:ring-rose-500">
+                                    <span>Alpa</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Time inputs only active if HADIR -->
+                        <div x-show="attendanceForm.status === 'Hadir'" class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Jam Masuk</label>
+                                    <input type="time" x-model="attendanceForm.timeIn" class="w-full px-2.5 py-1.5 bg-white rounded-lg border border-slate-300 font-mono text-sm focus:ring-2 focus:ring-brand-600">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Jam Pulang</label>
+                                    <input type="time" x-model="attendanceForm.timeOut" class="w-full px-2.5 py-1.5 bg-white rounded-lg border border-slate-300 font-mono text-sm focus:ring-2 focus:ring-brand-600">
+                                </div>
+                            </div>
+                            <div class="flex justify-between items-center text-xs font-semibold text-slate-700 bg-white p-2 rounded-lg border border-slate-200">
+                                <span>Durasi Efektif:</span>
+                                <span class="font-mono text-brand-700 font-bold text-sm" x-text="calculateHours(attendanceForm.timeIn, attendanceForm.timeOut) + ' Jam'"></span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Keterangan / Catatan (Opsional)</label>
+                            <input type="text" x-model="attendanceForm.notes" placeholder="Misal: Izin keperluan dinas, sakit demam..." class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-600 focus:outline-none">
+                        </div>
+
+                        <button type="submit" class="w-full py-2.5 bg-brand-700 hover:bg-brand-800 text-white font-bold rounded-xl transition flex items-center justify-center gap-2 shadow-sm">
+                            <i data-lucide="save" class="w-4 h-4"></i>
+                            Simpan Absensi
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Log / Riwayat Absensi Table -->
+                <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col justify-between">
+                    <div>
+                        <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
+                            <div>
+                                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                                    <i data-lucide="history" class="w-5 h-5 text-slate-700"></i>
+                                    Riwayat Log Absensi Harian
+                                </h3>
+                                <p class="text-xs text-slate-500">Daftar entri kehadiran karyawan yang tercatat</p>
+                            </div>
+                            <!-- Search & Filter -->
+                            <div class="flex items-center gap-2">
+                                <input type="text" x-model="searchAttendance" placeholder="Cari nama/keterangan..." class="px-3 py-1.5 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-600 w-full sm:w-48">
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs sm:text-sm">
+                                <thead class="bg-slate-100 text-slate-600 uppercase text-[11px] font-bold tracking-wider border-b border-slate-200">
+                                    <tr>
+                                        <th class="px-4 py-3">Tanggal</th>
+                                        <th class="px-4 py-3">Karyawan</th>
+                                        <th class="px-3 py-3 text-center">Status</th>
+                                        <th class="px-3 py-3 text-center">Masuk - Pulang</th>
+                                        <th class="px-3 py-3 text-center">Durasi</th>
+                                        <th class="px-4 py-3">Keterangan</th>
+                                        <th class="px-3 py-3 text-center">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    <template x-for="log in filteredAttendanceLogs" :key="log.id">
+                                        <tr class="hover:bg-slate-50 transition">
+                                            <td class="px-4 py-3 font-semibold text-slate-700 whitespace-nowrap" x-text="formatDateIndo(log.date)"></td>
+                                            <td class="px-4 py-3">
+                                                <div class="font-bold text-slate-800" x-text="getEmployeeName(log.employeeId)"></div>
+                                                <div class="text-[11px] text-slate-400" x-text="getEmployeeDivision(log.employeeId)"></div>
+                                            </td>
+                                            <td class="px-3 py-3 text-center">
+                                                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold"
+                                                    :class="{
+                                                        'bg-emerald-100 text-brand-800': log.status === 'Hadir',
+                                                        'bg-amber-100 text-amber-800': log.status === 'Sakit',
+                                                        'bg-blue-100 text-blue-800': log.status === 'Izin',
+                                                        'bg-rose-100 text-rose-800': log.status === 'Alpa'
+                                                    }"
+                                                    x-text="log.status">
+                                                </span>
+                                            </td>
+                                            <td class="px-3 py-3 text-center font-mono text-xs text-slate-600">
+                                                <span x-text="log.status === 'Hadir' ? (log.timeIn + ' - ' + log.timeOut) : '-'"></span>
+                                            </td>
+                                            <td class="px-3 py-3 text-center font-mono font-semibold text-slate-800">
+                                                <span x-text="log.status === 'Hadir' ? log.duration + ' jam' : '0 jam'"></span>
+                                            </td>
+                                            <td class="px-4 py-3 text-xs text-slate-500 italic max-w-xs truncate" x-text="log.notes || '-'"></td>
+                                            <td class="px-3 py-3 text-center">
+                                                <button @click="deleteAttendance(log.id)" class="text-rose-600 hover:text-rose-800 p-1.5 rounded-lg hover:bg-rose-50 transition" title="Hapus Entri">
+                                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                    <template x-if="filteredAttendanceLogs.length === 0">
+                                        <tr>
+                                            <td colspan="7" class="px-4 py-8 text-center text-slate-400">
+                                                Tidak ada log absensi ditemukan pada periode ini.
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: MANAJEMEN DATA KARYAWAN -->
+        <div x-show="activeTab === 'karyawan'" x-transition class="space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Form Tambah / Edit Karyawan -->
+                <div class="lg:col-span-1 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+                    <div class="border-b border-slate-100 pb-3 flex justify-between items-center">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900" x-text="employeeForm.id ? 'Edit Karyawan' : 'Tambah Karyawan TeFa'"></h3>
+                            <p class="text-xs text-slate-500">Kelola master staf Teaching Factory</p>
+                        </div>
+                        <button x-show="employeeForm.id" @click="resetEmployeeForm()" class="text-xs text-rose-600 hover:underline">Batal Edit</button>
+                    </div>
+
+                    <form @submit.prevent="saveEmployee()" class="space-y-3 text-xs sm:text-sm">
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">NIP / ID Karyawan</label>
+                            <input type="text" x-model="employeeForm.nip" required placeholder="Contoh: TEFA-2026-001" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-600 focus:outline-none font-mono">
+                        </div>
+
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Nama Lengkap</label>
+                            <input type="text" x-model="employeeForm.name" required placeholder="Nama Karyawan" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-600 focus:outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Divisi / Unit Kerja TeFa</label>
+                            <select x-model="employeeForm.division" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-600 focus:outline-none">
+                                <option value="">-- Pilih Divisi --</option>
+                                <option value="Percetakan Digital">Percetakan Digital</option>
+                                <option value="Servis Komputer & Jaringan">Servis Komputer & Jaringan</option>
+                                <option value="Desain Grafis & Multimedia">Desain Grafis & Multimedia</option>
+                                <option value="Software House & Web">Software House & Web</option>
+                                <option value="Administrasi & Keuangan">Administrasi & Keuangan</option>
+                                <option value="Instruktur Industri">Instruktur Industri</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Jabatan / Peran</label>
+                            <input type="text" x-model="employeeForm.role" placeholder="Contoh: Teknis Utama, Staff Desain" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-600 focus:outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Nomor Rekening / Pembayaran</label>
+                            <input type="text" x-model="employeeForm.bankInfo" placeholder="Contoh: Bank Papua - 1234567890" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-600 focus:outline-none">
+                        </div>
+
+                        <button type="submit" class="w-full py-2.5 bg-brand-700 hover:bg-brand-800 text-white font-bold rounded-xl transition flex items-center justify-center gap-2 shadow-sm">
+                            <i data-lucide="user-check" class="w-4 h-4"></i>
+                            <span x-text="employeeForm.id ? 'Perbarui Data' : 'Simpan Karyawan'"></span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Data Karyawan Table -->
+                <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="users" class="w-5 h-5 text-slate-700"></i>
+                            Daftar Karyawan Aktif
+                        </h3>
+                        <span class="text-xs bg-slate-200 font-bold px-2.5 py-1 rounded-full text-slate-700" x-text="`${employees.length} Orang`"></span>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs sm:text-sm">
+                            <thead class="bg-slate-100 text-slate-600 uppercase text-[11px] font-bold tracking-wider border-b border-slate-200">
+                                <tr>
+                                    <th class="px-4 py-3">ID / NIP</th>
+                                    <th class="px-4 py-3">Nama Karyawan</th>
+                                    <th class="px-4 py-3">Divisi & Jabatan</th>
+                                    <th class="px-4 py-3">Info Rekening</th>
+                                    <th class="px-3 py-3 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                <template x-for="emp in employees" :key="emp.id">
+                                    <tr class="hover:bg-slate-50 transition">
+                                        <td class="px-4 py-3 font-mono font-bold text-slate-600" x-text="emp.nip"></td>
+                                        <td class="px-4 py-3 font-bold text-slate-900" x-text="emp.name"></td>
+                                        <td class="px-4 py-3">
+                                            <div class="font-semibold text-brand-700" x-text="emp.division"></div>
+                                            <div class="text-xs text-slate-400" x-text="emp.role || '-'"></div>
+                                        </td>
+                                        <td class="px-4 py-3 text-xs font-mono text-slate-600" x-text="emp.bankInfo || '-'"></td>
+                                        <td class="px-3 py-3 text-center space-x-1">
+                                            <button @click="editEmployee(emp)" class="text-blue-600 hover:text-blue-800 p-1.5 rounded-lg hover:bg-blue-50 transition" title="Edit">
+                                                <i data-lucide="edit-3" class="w-4 h-4"></i>
+                                            </button>
+                                            <button @click="deleteEmployee(emp.id)" class="text-rose-600 hover:text-rose-800 p-1.5 rounded-lg hover:bg-rose-50 transition" title="Hapus">
+                                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </template>
+                                <template x-if="employees.length === 0">
+                                    <tr>
+                                        <td colspan="5" class="px-4 py-8 text-center text-slate-400">
+                                            Belum ada karyawan terdaftar.
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: PENGATURAN TARIF GAJI & BACKUP -->
+        <div x-show="activeTab === 'pengaturan'" x-transition class="space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Skema Tarif Harian -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+                    <div class="border-b border-slate-100 pb-3">
+                        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="sliders" class="w-5 h-5 text-brand-700"></i>
+                            Pengaturan Skema Nominal Gaji Harian
+                        </h3>
+                        <p class="text-xs text-slate-500">Atur besaran kompensasi per status kehadiran per hari</p>
+                    </div>
+
+                    <form @submit.prevent="saveRates()" class="space-y-4 text-xs sm:text-sm">
+                        <div class="p-3 bg-emerald-50/60 border border-emerald-200 rounded-xl space-y-1">
+                            <label class="block font-bold text-brand-900">Tarif Kehadiran (Hadir / Hari)</label>
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-slate-500">Rp</span>
+                                <input type="number" x-model.number="rates.hadir" class="w-full px-3 py-2 bg-white rounded-lg border border-slate-300 font-bold text-slate-800 focus:ring-2 focus:ring-brand-600">
+                            </div>
+                            <span class="text-[11px] text-brand-700">Default standar TeFa: Rp 50.000 / hari</span>
+                        </div>
+
+                        <div class="p-3 bg-amber-50/60 border border-amber-200 rounded-xl space-y-1">
+                            <label class="block font-bold text-amber-900">Tarif Sakit (Sakit / Hari)</label>
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-slate-500">Rp</span>
+                                <input type="number" x-model.number="rates.sakit" class="w-full px-3 py-2 bg-white rounded-lg border border-slate-300 font-bold text-slate-800 focus:ring-2 focus:ring-amber-600">
+                            </div>
+                            <span class="text-[11px] text-amber-700">Default standar TeFa: Rp 25.000 / hari</span>
+                        </div>
+
+                        <div class="p-3 bg-blue-50/60 border border-blue-200 rounded-xl space-y-1">
+                            <label class="block font-bold text-blue-900">Tarif Izin (Izin / Hari)</label>
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-slate-500">Rp</span>
+                                <input type="number" x-model.number="rates.izin" class="w-full px-3 py-2 bg-white rounded-lg border border-slate-300 font-bold text-slate-800 focus:ring-2 focus:ring-blue-600">
+                            </div>
+                            <span class="text-[11px] text-blue-700">Default standar TeFa: Rp 20.000 / hari</span>
+                        </div>
+
+                        <div class="p-3 bg-rose-50/60 border border-rose-200 rounded-xl space-y-1">
+                            <label class="block font-bold text-rose-900">Tarif Alpa (Alpa / Hari)</label>
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-slate-500">Rp</span>
+                                <input type="number" x-model.number="rates.alpa" readonly class="w-full px-3 py-2 bg-slate-100 rounded-lg border border-slate-300 font-bold text-slate-500 cursor-not-allowed">
+                            </div>
+                            <span class="text-[11px] text-rose-700">Selalu Rp 0 (Tanpa Kompensasi)</span>
+                        </div>
+
+                        <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
+                            <label class="block font-bold text-slate-800">Bonus Lembur (Per Jam Efektif > 8 Jam)</label>
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-slate-500">Rp</span>
+                                <input type="number" x-model.number="rates.lemburPerHour" class="w-full px-3 py-2 bg-white rounded-lg border border-slate-300 font-bold text-slate-800 focus:ring-2 focus:ring-slate-600">
+                            </div>
+                            <span class="text-[11px] text-slate-500">Opsi insentif lembur tambahan per jam</span>
+                        </div>
+
+                        <button type="submit" class="w-full py-2.5 bg-brand-700 hover:bg-brand-800 text-white font-bold rounded-xl transition shadow-sm">
+                            Simpan Perubahan Tarif
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Backup & Restore Data -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5">
+                    <div class="border-b border-slate-100 pb-3">
+                        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="database" class="w-5 h-5 text-slate-700"></i>
+                            Manajemen Penyimpanan & Cadangan Data
+                        </h3>
+                        <p class="text-xs text-slate-500">Semua data otomatis tersimpan di localStorage browser</p>
+                    </div>
+
+                    <div class="space-y-4 text-xs sm:text-sm">
+                        <div class="p-4 border border-slate-200 rounded-xl bg-slate-50 space-y-2">
+                            <h4 class="font-bold text-slate-800 flex items-center gap-2">
+                                <i data-lucide="download-cloud" class="w-4 h-4 text-brand-700"></i>
+                                Backup Data Sistem (JSON)
+                            </h4>
+                            <p class="text-xs text-slate-500">Unduh seluruh file cadangan data karyawan, log absensi, dan pengaturan tarif.</p>
+                            <button @click="backupDataJSON()" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition">
+                                Unduh Backup JSON
+                            </button>
+                        </div>
+
+                        <div class="p-4 border border-slate-200 rounded-xl bg-slate-50 space-y-2">
+                            <h4 class="font-bold text-slate-800 flex items-center gap-2">
+                                <i data-lucide="upload-cloud" class="w-4 h-4 text-blue-700"></i>
+                                Restore / Pulihkan Data
+                            </h4>
+                            <p class="text-xs text-slate-500">Unggah file backup JSON untuk mengembalikan data sebelumnya.</p>
+                            <input type="file" @change="restoreDataJSON($event)" accept=".json" class="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100">
+                        </div>
+
+                        <div class="p-4 border border-rose-200 rounded-xl bg-rose-50/50 space-y-2">
+                            <h4 class="font-bold text-rose-800 flex items-center gap-2">
+                                <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600"></i>
+                                Reset Total Data
+                            </h4>
+                            <p class="text-xs text-rose-600">Hapus seluruh data di browser dan kembalikan ke kondisi data simulasi (demo).</p>
+                            <button @click="resetToDummyData()" class="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold transition">
+                                Reset Ke Data Contoh TeFa
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="no-print bg-slate-900 text-slate-400 py-4 text-center text-xs border-t border-slate-800">
+        <p>© 2026 Teaching Factory (TeFa) SMKS YAPIS TIK MIMIKA — Timika, Papua Tengah</p>
+    </footer>
+
+    <!-- MODAL SLIP GAJI INDIVIDU (PRINT READY) -->
+    <div x-show="showSlipModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto no-print" x-transition>
+        <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 relative my-8" @click.outside="showSlipModal = false">
+            <button @click="showSlipModal = false" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-1">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+
+            <!-- Content for Modal Preview -->
+            <div id="slipModalContent" class="space-y-4">
+                <!-- Header Kop Slip -->
+                <div class="border-b-2 border-slate-900 pb-3 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-base font-extrabold text-slate-900 uppercase">TEACHING FACTORY (TeFa)</h2>
+                        <h3 class="text-sm font-bold text-brand-700">SMKS YAPIS TIK MIMIKA</h3>
+                        <p class="text-[10px] text-slate-500">Jl. Megantara No. 12, Timika, Papua Tengah</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="inline-block bg-gold-400 text-slate-900 text-xs font-bold px-2 py-1 rounded">SLIP GAJI</span>
+                        <p class="text-[11px] font-mono text-slate-600 mt-1" x-text="formatPeriod(selectedPeriod)"></p>
+                    </div>
+                </div>
+
+                <!-- Detail Karyawan -->
+                <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200 font-medium">
+                    <div>
+                        <span class="text-slate-400 block text-[10px]">NAMA KARYAWAN</span>
+                        <span class="font-bold text-slate-900 text-sm" x-text="activeSlip.name"></span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block text-[10px]">NIP / ID</span>
+                        <span class="font-mono text-slate-800" x-text="activeSlip.nip"></span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block text-[10px]">DIVISI / UNIT TEFA</span>
+                        <span class="text-slate-800" x-text="activeSlip.division"></span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block text-[10px]">TOTAL JAM KERJA</span>
+                        <span class="font-mono text-slate-800 font-bold" x-text="activeSlip.totalJam ? activeSlip.totalJam.toFixed(1) + ' Jam' : '0 Jam'"></span>
+                    </div>
+                </div>
+
+                <!-- Rincian Rekap Presensi & Honor -->
+                <div class="space-y-2">
+                    <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider border-b pb-1">Rincian Presensi & Kompensasi</h4>
+                    <table class="w-full text-xs">
+                        <thead class="bg-slate-100 text-slate-600">
+                            <tr>
+                                <th class="p-2 text-left">Keterangan</th>
+                                <th class="p-2 text-center">Jumlah</th>
+                                <th class="p-2 text-right">Tarif</th>
+                                <th class="p-2 text-right">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                            <tr>
+                                <td class="p-2">Kehadiran (Hadir)</td>
+                                <td class="p-2 text-center font-bold text-emerald-700" x-text="activeSlip.hadir + ' Hari'"></td>
+                                <td class="p-2 text-right" x-text="formatRupiah(rates.hadir)"></td>
+                                <td class="p-2 text-right font-semibold" x-text="formatRupiah(activeSlip.nominalHadir || 0)"></td>
+                            </tr>
+                            <tr>
+                                <td class="p-2">Sakit (Dengan Keterangan)</td>
+                                <td class="p-2 text-center font-bold text-amber-700" x-text="activeSlip.sakit + ' Hari'"></td>
+                                <td class="p-2 text-right" x-text="formatRupiah(rates.sakit)"></td>
+                                <td class="p-2 text-right font-semibold" x-text="formatRupiah(activeSlip.nominalSakit || 0)"></td>
+                            </tr>
+                            <tr>
+                                <td class="p-2">Izin Keperluan</td>
+                                <td class="p-2 text-center font-bold text-blue-700" x-text="activeSlip.izin + ' Hari'"></td>
+                                <td class="p-2 text-right" x-text="formatRupiah(rates.izin)"></td>
+                                <td class="p-2 text-right font-semibold" x-text="formatRupiah(activeSlip.nominalIzin || 0)"></td>
+                            </tr>
+                            <tr>
+                                <td class="p-2">Alpa / Tanpa Keterangan</td>
+                                <td class="p-2 text-center font-bold text-rose-600" x-text="activeSlip.alpa + ' Hari'"></td>
+                                <td class="p-2 text-right">Rp 0</td>
+                                <td class="p-2 text-right font-semibold">Rp 0</td>
+                            </tr>
+                            <tr x-show="activeSlip.nominalLembur > 0">
+                                <td class="p-2">Insentif Jam Lembur</td>
+                                <td class="p-2 text-center font-bold text-amber-700">-</td>
+                                <td class="p-2 text-right" x-text="formatRupiah(rates.lemburPerHour) + '/jam'"></td>
+                                <td class="p-2 text-right font-semibold" x-text="formatRupiah(activeSlip.nominalLembur || 0)"></td>
+                            </tr>
+                        </tbody>
+                        <tfoot class="border-t-2 border-slate-900 font-bold bg-emerald-50 text-brand-900">
+                            <tr>
+                                <td colspan="3" class="p-2.5 text-right text-sm">TOTAL GAJI BERSIH (TAKE HOME PAY):</td>
+                                <td class="p-2.5 text-right text-base text-brand-800" x-text="formatRupiah(activeSlip.totalGaji || 0)"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <!-- Tanda Tangan -->
+                <div class="grid grid-cols-2 gap-4 text-center text-xs pt-6 mt-4 border-t border-slate-200">
+                    <div>
+                        <p class="text-slate-500">Penerima Gaji,</p>
+                        <div class="h-16"></div>
+                        <p class="font-bold text-slate-900 underline" x-text="activeSlip.name"></p>
+                    </div>
+                    <div>
+                        <p class="text-slate-500">Timika, <span x-text="getCurrentDateIndo()"></span></p>
+                        <p class="text-slate-500">Pengelola TeFa SMKS YAPIS,</p>
+                        <div class="h-12"></div>
+                        <p class="font-bold text-slate-900 underline"> Abdul Muis Mokan,A.Md</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Action Buttons -->
+            <div class="flex justify-end gap-2 mt-6 border-t pt-4">
+                <button @click="showSlipModal = false" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 rounded-xl text-xs font-semibold text-slate-700">Tutup</button>
+                <button @click="printSlip()" class="px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow">
+                    <i data-lucide="printer" class="w-4 h-4"></i> Cetak Slip Ini
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FULL PRINT VIEW (CONTAINER KHUSUS PRINT REKAP SELEURUH KARYAWAN) -->
+    <div id="printArea" class="print-only p-8 bg-white text-black font-sans">
+        <div class="text-center border-b-2 border-black pb-4 mb-6">
+            <h1 class="text-xl font-bold tracking-tight uppercase">LAPORAN REKAPITULASI ABSENSI & PENGGAJIAN KARYAWAN</h1>
+            <h2 class="text-lg font-bold">TEACHING FACTORY (TeFa) SMKS YAPIS TIK MIMIKA</h2>
+            <p class="text-xs">Alamat: Jl. Megantara No. 12, Timika, Papua Tengah | Periode: <span class="font-bold" x-text="formatPeriod(selectedPeriod)"></span></p>
+        </div>
+
+        <table class="w-full text-xs border-collapse border border-slate-400 mb-6">
+            <thead>
+                <tr class="bg-slate-200 text-slate-900 border-b border-slate-400">
+                    <th class="border border-slate-400 p-2 text-left">No</th>
+                    <th class="border border-slate-400 p-2 text-left">NIP</th>
+                    <th class="border border-slate-400 p-2 text-left">Nama Karyawan</th>
+                    <th class="border border-slate-400 p-2 text-left">Divisi TeFa</th>
+                    <th class="border border-slate-400 p-2 text-center">Hadir</th>
+                    <th class="border border-slate-400 p-2 text-center">Sakit</th>
+                    <th class="border border-slate-400 p-2 text-center">Izin</th>
+                    <th class="border border-slate-400 p-2 text-center">Alpa</th>
+                    <th class="border border-slate-400 p-2 text-center">Total Jam</th>
+                    <th class="border border-slate-400 p-2 text-right">Total Gaji Bersih</th>
+                </tr>
+            </thead>
+            <tbody>
+                <template x-for="(emp, idx) in employeePayrollData" :key="emp.id">
+                    <tr>
+                        <td class="border border-slate-400 p-2 text-center" x-text="idx + 1"></td>
+                        <td class="border border-slate-400 p-2 font-mono" x-text="emp.nip"></td>
+                        <td class="border border-slate-400 p-2 font-bold" x-text="emp.name"></td>
+                        <td class="border border-slate-400 p-2" x-text="emp.division"></td>
+                        <td class="border border-slate-400 p-2 text-center" x-text="emp.hadir"></td>
+                        <td class="border border-slate-400 p-2 text-center" x-text="emp.sakit"></td>
+                        <td class="border border-slate-400 p-2 text-center" x-text="emp.izin"></td>
+                        <td class="border border-slate-400 p-2 text-center" x-text="emp.alpa"></td>
+                        <td class="border border-slate-400 p-2 text-center" x-text="emp.totalJam.toFixed(1)"></td>
+                        <td class="border border-slate-400 p-2 text-right font-bold" x-text="formatRupiah(emp.totalGaji)"></td>
+                    </tr>
+                </template>
+            </tbody>
+            <tfoot>
+                <tr class="font-bold bg-slate-100">
+                    <td colspan="4" class="border border-slate-400 p-2 text-right">TOTAL AKUMULASI</td>
+                    <td class="border border-slate-400 p-2 text-center" x-text="summaryStats.totalHadir"></td>
+                    <td class="border border-slate-400 p-2 text-center" x-text="summaryStats.totalSakit"></td>
+                    <td class="border border-slate-400 p-2 text-center" x-text="summaryStats.totalIzin"></td>
+                    <td class="border border-slate-400 p-2 text-center" x-text="summaryStats.totalAlpa"></td>
+                    <td class="border border-slate-400 p-2 text-center" x-text="summaryStats.totalJam.toFixed(1)"></td>
+                    <td class="border border-slate-400 p-2 text-right text-sm" x-text="formatRupiah(summaryStats.totalGaji)"></td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <div class="grid grid-cols-2 gap-8 text-xs pt-8">
+            <div class="text-center">
+                <p>Mengetahui,</p>
+                <p class="font-bold">Kepala SMKS YAPIS TIK MIMIKA</p>
+                <div class="h-20"></div>
+                <p class="font-bold underline">(....................................................)</p>
+            </div>
+            <div class="text-center">
+                <p>Timika, <span x-text="getCurrentDateIndo()"></span></p>
+                <p class="font-bold">Ketua Pengelola Teaching Factory</p>
+                <div class="h-20"></div>
+                <p class="font-bold underline">(....................................................)</p>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- JAVASCRIPT & ALPINE.JS LOGIC CORE -->
+    <script>
+        function tefaApp() {
+            return {
+                activeTab: 'rekap', // 'rekap', 'absensi', 'karyawan', 'pengaturan'
+                selectedPeriod: new Date().toISOString().slice(0, 7), // YYYY-MM
+
+                // Default Rates per User Spec: Hadir 50rb, Sakit 25rb, Izin 20rb, Alpa 0
+                rates: {
+                    hadir: 50000,
+                    sakit: 25000,
+                    izin: 20000,
+                    alpa: 0,
+                    lemburPerHour: 0
+                },
+
+                // Employees state
+                employees: [],
+                
+                // Attendance Logs
+                attendanceLogs: [],
+
+                // Form States
+                employeeForm: {
+                    id: null,
+                    nip: '',
+                    name: '',
+                    division: '',
+                    role: '',
+                    bankInfo: ''
+                },
+
+                attendanceForm: {
+                    date: new Date().toISOString().slice(0, 10),
+                    employeeId: '',
+                    status: 'Hadir',
+                    timeIn: '08:00',
+                    timeOut: '16:00',
+                    notes: ''
+                },
+
+                searchAttendance: '',
+                showSlipModal: false,
+                activeSlip: {},
+
+                initApp() {
+                    this.loadFromLocalStorage();
+                    
+                    // If empty, initialize realistic dummy data for TeFa Yapik Mimika
+                    if (this.employees.length === 0) {
+                        this.loadDummyData();
+                    }
+
+                    this.$watch('selectedPeriod', () => {
+                        this.refreshLucide();
+                    });
+                    this.$watch('activeTab', () => {
+                        this.refreshLucide();
+                    });
+
+                    setTimeout(() => lucide.createIcons(), 100);
+                },
+
+                refreshLucide() {
+                    setTimeout(() => lucide.createIcons(), 50);
+                },
+
+                // Real Dummy Data Generator
+                loadDummyData() {
+                    this.employees = [
+                        { id: 'emp-1', nip: 'TEFA-2026-001', name: 'Yoseph Papua', division: 'Percetakan Digital', role: 'Operator Cetak & Finishing', bankInfo: 'Bank Papua 0102938471' },
+                        { id: 'emp-2', nip: 'TEFA-2026-002', name: 'Maria Tekege', division: 'Servis Komputer & Jaringan', role: 'Teknisi Network', bankInfo: 'BRI 32910482910' },
+                        { id: 'emp-3', nip: 'TEFA-2026-003', name: 'Ahmad Mimika', division: 'Desain Grafis & Multimedia', role: 'Desainer Utama', bankInfo: 'Mandiri 1380009281' },
+                        { id: 'emp-4', nip: 'TEFA-2026-004', name: 'Siti Rahmawati', division: 'Administrasi & Keuangan', role: 'Staff Kasir TeFa', bankInfo: 'BNI 0987654321' }
+                    ];
+
+                    const currYearMonth = this.selectedPeriod; // e.g. 2026-12
+                    
+                    this.attendanceLogs = [
+                        { id: 'att-1', date: `${currYearMonth}-01`, employeeId: 'emp-1', status: 'Hadir', timeIn: '08:00', timeOut: '16:00', duration: 8.0, notes: 'Lancar' },
+                        { id: 'att-2', date: `${currYearMonth}-02`, employeeId: 'emp-1', status: 'Hadir', timeIn: '08:00', timeOut: '16:30', duration: 8.5, notes: 'Cetak Spanduk TeFa' },
+                        { id: 'att-3', date: `${currYearMonth}-03`, employeeId: 'emp-1', status: 'Sakit', timeIn: '', timeOut: '', duration: 0, notes: 'Demam flu' },
+                        { id: 'att-4', date: `${currYearMonth}-01`, employeeId: 'emp-2', status: 'Hadir', timeIn: '07:55', timeOut: '16:00', duration: 8.08, notes: 'Perbaikan Komputer Lab' },
+                        { id: 'att-5', date: `${currYearMonth}-02`, employeeId: 'emp-2', status: 'Izin', timeIn: '', timeOut: '', duration: 0, notes: 'Keperluan keluarga' },
+                        { id: 'att-6', date: `${currYearMonth}-01`, employeeId: 'emp-3', status: 'Hadir', timeIn: '08:10', timeOut: '16:00', duration: 7.83, notes: 'Desain Banner' },
+                        { id: 'att-7', date: `${currYearMonth}-02`, employeeId: 'emp-3', status: 'Alpa', timeIn: '', timeOut: '', duration: 0, notes: 'Tanpa keterangan' },
+                        { id: 'att-8', date: `${currYearMonth}-01`, employeeId: 'emp-4', status: 'Hadir', timeIn: '08:00', timeOut: '16:00', duration: 8.0, notes: 'Rekap Pembayaran' },
+                    ];
+
+                    this.saveToLocalStorage();
+                },
+
+                resetToDummyData() {
+                    localStorage.removeItem('tefa_payroll_employees');
+                    localStorage.removeItem('tefa_payroll_attendance');
+                    localStorage.removeItem('tefa_payroll_rates');
+                    this.rates = { hadir: 50000, sakit: 25000, izin: 20000, alpa: 0, lemburPerHour: 0 };
+                    this.loadDummyData();
+                    alert('Data telah dikembalikan ke contoh default TeFa SMKS YAPIS TIK MIMIKA.');
+                },
+
+                // Save/Load LocalStorage
+                saveToLocalStorage() {
+                    localStorage.setItem('tefa_payroll_employees', JSON.stringify(this.employees));
+                    localStorage.setItem('tefa_payroll_attendance', JSON.stringify(this.attendanceLogs));
+                    localStorage.setItem('tefa_payroll_rates', JSON.stringify(this.rates));
+                },
+
+                loadFromLocalStorage() {
+                    const emp = localStorage.getItem('tefa_payroll_employees');
+                    const att = localStorage.getItem('tefa_payroll_attendance');
+                    const r = localStorage.getItem('tefa_payroll_rates');
+                    if (emp) this.employees = JSON.parse(emp);
+                    if (att) this.attendanceLogs = JSON.parse(att);
+                    if (r) this.rates = JSON.parse(r);
+                },
+
+                // Hours Calculation Logic (jam masuk -> jam pulang)
+                calculateHours(tIn, tOut) {
+                    if (!tIn || !tOut) return 0;
+                    const [h1, m1] = tIn.split(':').map(Number);
+                    const [h2, m2] = tOut.split(':').map(Number);
+                    
+                    let start = h1 * 60 + m1;
+                    let end = h2 * 60 + m2;
+                    
+                    if (end < start) end += 24 * 60; // Overnight handle
+                    
+                    const diffMinutes = end - start;
+                    const hours = diffMinutes / 60;
+                    return parseFloat(hours.toFixed(2));
+                },
+
+                // Attendance CRUD & Actions
+                saveAttendance() {
+                    if (!this.attendanceForm.employeeId) {
+                        alert('Silakan pilih karyawan terlebih dahulu!');
+                        return;
+                    }
+
+                    const dur = this.attendanceForm.status === 'Hadir' 
+                        ? this.calculateHours(this.attendanceForm.timeIn, this.attendanceForm.timeOut)
+                        : 0;
+
+                    const newEntry = {
+                        id: 'att-' + Date.now(),
+                        date: this.attendanceForm.date,
+                        employeeId: this.attendanceForm.employeeId,
+                        status: this.attendanceForm.status,
+                        timeIn: this.attendanceForm.status === 'Hadir' ? this.attendanceForm.timeIn : '',
+                        timeOut: this.attendanceForm.status === 'Hadir' ? this.attendanceForm.timeOut : '',
+                        duration: dur,
+                        notes: this.attendanceForm.notes
+                    };
+
+                    this.attendanceLogs.unshift(newEntry);
+                    this.saveToLocalStorage();
+
+                    // Reset notes
+                    this.attendanceForm.notes = '';
+                    alert('Presensi karyawan berhasil disimpan!');
+                    this.refreshLucide();
+                },
+
+                deleteAttendance(id) {
+                    this.attendanceLogs = this.attendanceLogs.filter(l => l.id !== id);
+                    this.saveToLocalStorage();
+                },
+
+                // Employee CRUD
+                saveEmployee() {
+                    if (this.employeeForm.id) {
+                        // Update
+                        const idx = this.employees.findIndex(e => e.id === this.employeeForm.id);
+                        if (idx !== -1) {
+                            this.employees[idx] = { ...this.employeeForm };
+                        }
+                    } else {
+                        // Create
+                        const newEmp = {
+                            ...this.employeeForm,
+                            id: 'emp-' + Date.now()
+                        };
+                        this.employees.push(newEmp);
+                    }
+                    this.saveToLocalStorage();
+                    this.resetEmployeeForm();
+                    alert('Data Karyawan berhasil disimpan!');
+                    this.refreshLucide();
+                },
+
+                editEmployee(emp) {
+                    this.employeeForm = { ...emp };
+                },
+
+                deleteEmployee(id) {
+                    this.employees = this.employees.filter(e => e.id !== id);
+                    this.attendanceLogs = this.attendanceLogs.filter(a => a.employeeId !== id);
+                    this.saveToLocalStorage();
+                },
+
+                resetEmployeeForm() {
+                    this.employeeForm = { id: null, nip: '', name: '', division: '', role: '', bankInfo: '' };
+                },
+
+                // Save Rates
+                saveRates() {
+                    this.saveToLocalStorage();
+                    alert('Pengaturan tarif gaji berhasil diperbarui!');
+                },
+
+                // Computed Properties Simulation
+                get filteredAttendanceLogs() {
+                    return this.attendanceLogs.filter(log => {
+                        const isPeriod = log.date.startsWith(this.selectedPeriod);
+                        const empName = this.getEmployeeName(log.employeeId).toLowerCase();
+                        const query = this.searchAttendance.toLowerCase();
+                        const matchesSearch = empName.includes(query) || (log.notes && log.notes.toLowerCase().includes(query));
+                        return isPeriod && matchesSearch;
+                    });
+                },
+
+                get employeePayrollData() {
+                    return this.employees.map(emp => {
+                        const logs = this.attendanceLogs.filter(l => l.employeeId === emp.id && l.date.startsWith(this.selectedPeriod));
+                        
+                        let hadir = 0, sakit = 0, izin = 0, alpa = 0;
+                        let totalJam = 0;
+                        let totalLemburHours = 0;
+
+                        logs.forEach(l => {
+                            if (l.status === 'Hadir') {
+                                hadir++;
+                                totalJam += (l.duration || 0);
+                                if (l.duration > 8) {
+                                    totalLemburHours += (l.duration - 8);
+                                }
+                            } else if (l.status === 'Sakit') sakit++;
+                            else if (l.status === 'Izin') izin++;
+                            else if (l.status === 'Alpa') alpa++;
+                        });
+
+                        const nominalHadir = hadir * this.rates.hadir;
+                        const nominalSakit = sakit * this.rates.sakit;
+                        const nominalIzin = izin * this.rates.izin;
+                        const nominalLembur = Math.round(totalLemburHours * (this.rates.lemburPerHour || 0));
+
+                        const totalGaji = nominalHadir + nominalSakit + nominalIzin + nominalLembur;
+
+                        return {
+                            ...emp,
+                            hadir,
+                            sakit,
+                            izin,
+                            alpa,
+                            totalJam,
+                            nominalHadir,
+                            nominalSakit,
+                            nominalIzin,
+                            nominalLembur,
+                            totalGaji
+                        };
+                    });
+                },
+
+                get summaryStats() {
+                    const data = this.employeePayrollData;
+                    return {
+                        totalHadir: data.reduce((acc, curr) => acc + curr.hadir, 0),
+                        totalSakit: data.reduce((acc, curr) => acc + curr.sakit, 0),
+                        totalIzin: data.reduce((acc, curr) => acc + curr.izin, 0),
+                        totalAlpa: data.reduce((acc, curr) => acc + curr.alpa, 0),
+                        totalJam: data.reduce((acc, curr) => acc + curr.totalJam, 0),
+                        totalGaji: data.reduce((acc, curr) => acc + curr.totalGaji, 0),
+                    };
+                },
+
+                // Helper Utilities
+                getEmployeeName(id) {
+                    const e = this.employees.find(emp => emp.id === id);
+                    return e ? e.name : 'Karyawan Dihapus';
+                },
+
+                getEmployeeDivision(id) {
+                    const e = this.employees.find(emp => emp.id === id);
+                    return e ? e.division : '-';
+                },
+
+                formatRupiah(amount) {
+                    return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(amount || 0);
+                },
+
+                formatDateIndo(dateStr) {
+                    if (!dateStr) return '-';
+                    const parts = dateStr.split('-');
+                    if (parts.length < 3) return dateStr;
+                    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+                },
+
+                formatPeriod(periodStr) {
+                    if (!periodStr) return '-';
+                    const [year, month] = periodStr.split('-');
+                    const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+                    return `${months[parseInt(month) - 1]} ${year}`;
+                },
+
+                getCurrentDateIndo() {
+                    const now = new Date();
+                    const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+                    return `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+                },
+
+                // Modal Slip & Print
+                openSlipModal(empData) {
+                    this.activeSlip = empData;
+                    this.showSlipModal = true;
+                },
+
+                printSlip() {
+                    window.print();
+                },
+
+                printAllRekap() {
+                    window.print();
+                },
+
+                // Export to CSV
+                exportToCSV() {
+                    const headers = ["NIP", "Nama Karyawan", "Divisi", "Hadir", "Sakit", "Izin", "Alpa", "Total Jam Kerja", "Total Gaji (Rp)"];
+                    const rows = this.employeePayrollData.map(emp => [
+                        `"${emp.nip}"`,
+                        `"${emp.name}"`,
+                        `"${emp.division}"`,
+                        emp.hadir,
+                        emp.sakit,
+                        emp.izin,
+                        emp.alpa,
+                        emp.totalJam.toFixed(2),
+                        emp.totalGaji
+                    ]);
+
+                    let csvContent = "data:text/csv;charset=utf-8," 
+                        + headers.join(",") + "\n"
+                        + rows.map(e => e.join(",")).join("\n");
+
+                    const encodedUri = encodeURI(csvContent);
+                    const link = document.createElement("a");
+                    link.setAttribute("href", encodedUri);
+                    link.setAttribute("download", `Rekap_Gaji_TeFa_YAPIS_${this.selectedPeriod}.csv`);
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                },
+
+                // Backup & Restore JSON
+                backupDataJSON() {
+                    const data = {
+                        employees: this.employees,
+                        attendanceLogs: this.attendanceLogs,
+                        rates: this.rates,
+                        exportDate: new Date().toISOString()
+                    };
+                    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(data, null, 2));
+                    const dlAnchorElem = document.createElement('a');
+                    dlAnchorElem.setAttribute("href", dataStr);
+                    dlAnchorElem.setAttribute("download", `backup_tefa_payroll_${this.selectedPeriod}.json`);
+                    dlAnchorElem.click();
+                },
+
+                restoreDataJSON(event) {
+                    const fileReader = new FileReader();
+                    fileReader.onload = (e) => {
+                        try {
+                            const parsed = JSON.parse(e.target.result);
+                            if (parsed.employees && parsed.attendanceLogs) {
+                                this.employees = parsed.employees;
+                                this.attendanceLogs = parsed.attendanceLogs;
+                                if (parsed.rates) this.rates = parsed.rates;
+                                this.saveToLocalStorage();
+                                alert('Data berhasil dipulihkan!');
+                                this.refreshLucide();
+                            } else {
+                                alert('Format file JSON backup tidak valid.');
+                            }
+                        } catch (err) {
+                            alert('Gagal membaca file JSON backup.');
+                        }
+                    };
+                    if (event.target.files[0]) {
+                        fileReader.readAsText(event.target.files[0]);
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+</html>
